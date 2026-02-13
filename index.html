@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Small Effort from a SDE</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body{
+background:radial-gradient(circle at top,#ff4d6d,#8B0000 70%);
+overflow:hidden;color:white;
+}
+
+/* INTRO */
+#intro{
+position:fixed;width:100%;height:100%;
+background:black;display:flex;
+align-items:center;justify-content:center;
+flex-direction:column;z-index:10;
+animation:fadeOut 3s forwards 4s;
+}
+@keyframes fadeOut{to{opacity:0;visibility:hidden;}}
+
+.chinese{
+font-family:'Noto Serif SC',serif;
+font-size:48px;color:gold;
+letter-spacing:8px;
+}
+
+/* Card */
+.container{
+position:absolute;top:50%;left:50%;
+transform:translate(-50%,-50%);
+backdrop-filter:blur(15px);
+background:rgba(255,255,255,0.08);
+border-radius:25px;padding:30px;
+width:90%;max-width:520px;text-align:center;
+box-shadow:0 0 40px gold;
+}
+
+button{
+margin:8px;padding:12px 20px;
+border:none;border-radius:30px;
+font-weight:600;cursor:pointer;
+background:linear-gradient(45deg,gold,orange);
+color:#8B0000;transition:0.3s;
+}
+button:hover{transform:scale(1.1);}
+
+/* Love Meter */
+#loveBar{
+height:100%;width:10%;
+background:linear-gradient(90deg,gold,#ff4d6d);
+transition:0.6s;
+}
+
+/* Dragon */
+#dragon{
+position:fixed;bottom:120px;left:-600px;
+width:600px;
+}
+.dance{animation:dragonMove 12s linear infinite;}
+@keyframes dragonMove{
+0%{left:-600px;}
+50%{left:30%;}
+100%{left:110%;}
+}
+
+/* Cute Girl */
+#cuteGirl{
+display:none;
+position:fixed;bottom:60px;right:80px;
+font-size:90px;
+animation:bounce 2s infinite;
+}
+@keyframes bounce{
+0%{transform:translateY(0);}
+50%{transform:translateY(-8px);}
+100%{transform:translateY(0);}
+}
+
+/* Popup */
+.popup{
+display:none;position:fixed;
+top:50%;left:50%;
+transform:translate(-50%,-50%);
+background:rgba(255,255,255,0.1);
+backdrop-filter:blur(20px);
+padding:30px;border-radius:25px;
+text-align:center;box-shadow:0 0 40px gold;
+z-index:50;width:90%;max-width:400px;
+}
+
+canvas{position:fixed;top:0;left:0;z-index:-1;}
+</style>
+</head>
+<body>
+
+<div id="intro">
+<h1>❤️ Stephanie Lo ❤️</h1>
+<h2 class="chinese">罗宝珍</h2>
+<p style="color:gold;">Small Effort Just To Make You Smile ✨</p>
+</div>
+
+<canvas id="fireworks"></canvas>
+
+<div class="container">
+<h2>Festive Mood 💖</h2>
+
+<div style="margin:15px 0;">
+<div>Feelings Meter</div>
+<div style="background:#333;border-radius:20px;height:15px;overflow:hidden;">
+<div id="loveBar"></div>
+</div>
+</div>
+
+<button onclick="playMusic()">🎵 Play Perfect</button>
+<button onclick="launchRocket()">🎆 Firework</button>
+<button onclick="dragonChoice()">🐉 Dragon Dance?</button>
+<button onclick="openRate()">🎭 Rate My Work</button>
+<button onclick="startFlirtyGame()">Q&A 🔥</button>
+
+<div id="secret" style="margin-top:15px;color:gold;font-weight:600;"></div>
+</div>
+
+<!-- Dragon -->
+<svg id="dragon" viewBox="0 0 1000 300">
+<circle cx="100" cy="150" r="50" fill="gold"/>
+<circle cx="200" cy="150" r="45" fill="orange"/>
+<circle cx="300" cy="150" r="40" fill="red"/>
+<circle cx="400" cy="150" r="35" fill="darkred"/>
+</svg>
+
+<div id="cuteGirl">😊</div>
+
+<!-- Rate Popup -->
+<div id="rateCard" class="popup">
+<h2>Be honest 😌</h2>
+<button onclick="rate(1)">🔥 10/10 Obviously</button>
+<button onclick="rate(2)">😐 It's Mid</button>
+<button onclick="rate(3)">🙄 Extra Much</button>
+<button onclick="rate(4)">😂 Cringe But Cute</button>
+<div id="rateResponse" style="margin-top:15px;color:gold;"></div>
+<br>
+<button onclick="closeRate()" style="background:#444;color:white;">Close</button>
+</div>
+
+<!-- Flirty Game Popup -->
+<div id="flirtyCard" class="popup">
+<h2 id="questionText"></h2>
+<div id="answers"></div>
+<div id="flirtyResponse" style="margin-top:15px;color:gold;"></div>
+<br>
+<button onclick="closeFlirty()" style="background:#444;color:white;">Close</button>
+</div>
+
+<audio id="music" src="perfect.mp3"></audio>
+
+<script>
+
+/* Fireworks */
+const canvas=document.getElementById("fireworks");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let rockets=[],particles=[];
+
+function Rocket(){
+this.x=Math.random()*canvas.width;
+this.y=canvas.height;
+this.speed=4;
+this.exploded=false;
+}
+function Particle(x,y,color){
+this.x=x;this.y=y;
+this.speedX=(Math.random()-0.5)*8;
+this.speedY=(Math.random()-0.5)*8;
+this.alpha=1;this.color=color;
+}
+function launchRocket(){rockets.push(new Rocket());}
+
+function animate(){
+requestAnimationFrame(animate);
+ctx.fillStyle="rgba(0,0,0,0.2)";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+rockets.forEach((r,i)=>{
+ctx.fillStyle="white";
+ctx.fillRect(r.x,r.y,3,10);
+r.y-=r.speed;
+if(r.y<canvas.height/2&&!r.exploded){
+r.exploded=true;
+for(let j=0;j<60;j++){
+particles.push(new Particle(r.x,r.y,
+["gold","#ff4d6d","#ffcc00"][Math.floor(Math.random()*3)]
+));
+}
+rockets.splice(i,1);
+}
+});
+
+particles.forEach((p,i)=>{
+p.x+=p.speedX;p.y+=p.speedY;p.alpha-=0.02;
+ctx.globalAlpha=p.alpha;
+ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);
+ctx.fillStyle=p.color;ctx.fill();
+if(p.alpha<=0)particles.splice(i,1);
+});
+ctx.globalAlpha=1;
+}
+animate();
+
+/* Music */
+function playMusic(){
+let m=document.getElementById("music");
+m.volume=0.8;
+m.play().catch(()=>alert("Click again to enable music"));
+}
+
+/* Dragon */
+function dragonChoice(){
+let choice=confirm("Should the Dragon Dance? 🐉");
+if(choice){
+document.getElementById("dragon").classList.add("dance");
+}else{
+document.getElementById("dragon").classList.remove("dance");
+document.getElementById("cuteGirl").style.display="block";
+}
+}
+
+/* Love Meter */
+let love=10;
+
+function openRate(){
+document.getElementById("rateCard").style.display="block";
+}
+function closeRate(){
+document.getElementById("rateCard").style.display="none";
+}
+
+function rate(option){
+let msg="";
+if(option==1){msg="Legendary 😌";love+=30;}
+if(option==2){msg="Mid?? After fireworks?? 😭";love+=15;}
+if(option==3){msg="Extra? Only for you 💖";love+=20;}
+if(option==4){msg="Cringe but cute = perfect 💕";love+=25;}
+
+if(love>100)love=100;
+document.getElementById("loveBar").style.width=love+"%";
+document.getElementById("rateResponse").innerHTML=msg;
+
+for(let i=0;i<6;i++){setTimeout(()=>launchRocket(),i*200);}
+
+if(love===100){
+document.getElementById("secret").innerHTML=
+"🏆 LEGENDARY MODE UNLOCKED — You matter more than I admit 💖";
+}
+}
+
+/* Flirty Game */
+const questions=[
+{q:"Why did I build this?",a:["Bored","To impress someone special","For drama"],best:1},
+{q:"If I roast you playfully?",a:["Roast back","Blush","Block me"],best:1}
+];
+
+let current=0;
+
+function startFlirtyGame(){
+current=0;
+document.getElementById("flirtyCard").style.display="block";
+showQ();
+}
+function closeFlirty(){
+document.getElementById("flirtyCard").style.display="none";
+}
+
+function showQ(){
+let q=questions[current];
+document.getElementById("questionText").innerText=q.q;
+let ans=document.getElementById("answers");
+ans.innerHTML="";
+q.a.forEach((text,i)=>{
+let btn=document.createElement("button");
+btn.innerText=text;
+btn.onclick=()=>choose(i);
+ans.appendChild(btn);
+});
+}
+
+function choose(i){
+let q=questions[current];
+if(i===q.best){
+document.getElementById("flirtyResponse").innerHTML="Correct 😌 +20 charm";
+love+=20;
+}else{
+document.getElementById("flirtyResponse").innerHTML="Suspicious answer 😏";
+love+=10;
+}
+if(love>100)love=100;
+document.getElementById("loveBar").style.width=love+"%";
+current++;
+if(current<questions.length){
+setTimeout(showQ,1000);
+}else{
+document.getElementById("flirtyResponse").innerHTML+="<br>Compatibility: "+love+"% 💘";
+}
+}
+
+</script>
+</body>
+</html>
